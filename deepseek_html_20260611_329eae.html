@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#000080">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Gadu-Gadu Retro</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='%23FFD700' stroke='%23DAA520' stroke-width='1'/></svg>">
+</head>
+<body>
+    <!-- Główny kontener aplikacji -->
+    <div id="app" class="app-container">
+        <!-- Pasek tytułu -->
+        <div class="title-bar">
+            <div class="title-bar-left">
+                <svg class="title-logo" width="16" height="16" viewBox="0 0 16 16">
+                    <circle cx="8" cy="8" r="6" fill="#FFD700" stroke="#DAA520" stroke-width="1"/>
+                    <g stroke="#DAA520" stroke-width="1" stroke-linecap="round">
+                        <line x1="8" y1="2" x2="8" y2="4"/>
+                        <line x1="8" y1="12" x2="8" y2="14"/>
+                        <line x1="2" y1="8" x2="4" y2="8"/>
+                        <line x1="12" y1="8" x2="14" y2="8"/>
+                    </g>
+                </svg>
+                <span class="title-text">Gadu-Gadu</span>
+            </div>
+            <div class="title-bar-right">
+                <button class="title-btn" onclick="minimizeWindow()">_</button>
+                <button class="title-btn" onclick="maximizeWindow()">□</button>
+                <button class="title-btn title-btn-close" onclick="closeWindow()">✕</button>
+            </div>
+        </div>
+
+        <!-- Panel użytkownika -->
+        <div class="user-panel">
+            <div class="user-info">
+                <span class="user-label">GG:</span>
+                <span id="userUin" class="user-uin">--------</span>
+            </div>
+            <div class="status-area">
+                <!-- Selektor statusu -->
+                <div class="status-selector" id="statusSelector">
+                    <button class="status-btn" onclick="toggleStatusDropdown()">
+                        <span id="statusIcon" class="status-icon">🟡</span>
+                        <span id="statusLabel" class="status-label">Dostępny</span>
+                        <span class="status-arrow">▼</span>
+                    </button>
+                    <div class="status-dropdown" id="statusDropdown" style="display:none;">
+                        <div class="status-option" data-status="0x0002" onclick="selectStatus('0x0002', 'Dostępny', '🟡')">
+                            <span>🟡</span> Dostępny
+                        </div>
+                        <div class="status-option" data-status="0x0003" onclick="selectStatus('0x0003', 'Zajęty', '🟡😎')">
+                            <span>🟡😎</span> Zajęty
+                        </div>
+                        <div class="status-option" data-status="0x0001" onclick="selectStatus('0x0001', 'Niedostępny', '⚪')">
+                            <span>⚪</span> Niedostępny
+                        </div>
+                        <div class="status-option" data-status="0x0014" onclick="selectStatus('0x0014', 'Niewidoczny', '☁️')">
+                            <span>☁️</span> Niewidoczny
+                        </div>
+                        <div class="status-option" data-status="0x0017" onclick="selectStatus('0x0017', 'PoGGadaj ze mną', '💬')">
+                            <span>💬</span> PoGGadaj ze mną
+                        </div>
+                        <div class="status-option" data-status="0x0021" onclick="selectStatus('0x0021', 'Nie przeszkadzać', '🔴')">
+                            <span>🔴</span> Nie przeszkadzać
+                        </div>
+                    </div>
+                </div>
+                <!-- Opis statusu -->
+                <input type="text" id="statusDescription" class="status-desc-input" 
+                       placeholder="Opis statusu..." maxlength="80"
+                       onchange="updateStatusDescription()">
+            </div>
+            <!-- Wskaźnik połączenia -->
+            <div class="connection-indicator">
+                <span id="connectionBulb" class="bulb bulb-red"></span>
+                <span id="connectionLabel" class="connection-label">Rozłączony</span>
+            </div>
+        </div>
+
+        <!-- Panel logowania -->
+        <div id="loginPanel" class="login-panel">
+            <div class="login-form">
+                <div class="form-group">
+                    <label>UIN:</label>
+                    <input type="number" id="loginUin" class="input-retro" placeholder="Twój numer GG">
+                </div>
+                <div class="form-group">
+                    <label>Hasło:</label>
+                    <input type="password" id="loginPassword" class="input-retro" placeholder="Hasło">
+                </div>
+                <div class="form-group">
+                    <label>Serwer:</label>
+                    <input type="text" id="serverHost" class="input-retro" value="127.0.0.1">
+                </div>
+                <div class="form-group">
+                    <label>Port:</label>
+                    <input type="number" id="serverPort" class="input-retro" value="8074">
+                </div>
+                <div class="login-buttons">
+                    <button class="btn-retro" onclick="connectAndLogin()">Połącz</button>
+                    <button class="btn-retro" onclick="startMockMode()">Tryb testowy</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista kontaktów -->
+        <div class="contacts-panel" id="contactsPanel">
+            <div class="contacts-header">
+                <span>Kontakty</span>
+                <button class="btn-retro btn-small" onclick="openPublicDirectory()">Katalog</button>
+            </div>
+            <div class="contacts-list" id="contactsList">
+                <div class="empty-contacts">Lista kontaktów jest pusta</div>
+            </div>
+        </div>
+
+        <!-- Okno czatu (ukryte domyślnie) -->
+        <div id="chatPanel" class="chat-panel" style="display:none;">
+            <div class="chat-header">
+                <span id="chatTitle">Czat</span>
+                <button class="btn-retro btn-small" onclick="closeChat()">✕</button>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+                <textarea id="chatInput" class="chat-textarea" 
+                          placeholder="Napisz wiadomość..." rows="2"
+                          onkeydown="handleChatKey(event)"></textarea>
+                <button class="btn-retro" onclick="sendChatMessage()">Wyślij</button>
+            </div>
+        </div>
+
+        <!-- Stopka -->
+        <div class="footer-bar">
+            <div class="footer-left">
+                <button class="btn-retro btn-small" onclick="openPublicDirectory()">Katalog</button>
+                <button class="btn-retro btn-small" onclick="toggleSettings()">Ustawienia</button>
+            </div>
+            <div class="footer-right">
+                <span id="sslIndicator" class="ssl-indicator">🔒 Tryb testowy</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Katalog Publiczny -->
+    <div id="directoryModal" class="modal-overlay" style="display:none;">
+        <div class="modal-window">
+            <div class="title-bar">
+                <span class="title-text">Katalog Publiczny</span>
+                <button class="title-btn title-btn-close" onclick="closePublicDirectory()">✕</button>
+            </div>
+            <div class="modal-content">
+                <div class="search-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>UIN:</label>
+                            <input type="text" id="searchUin" class="input-retro" placeholder="Numer GG">
+                        </div>
+                        <div class="form-group">
+                            <label>Nick:</label>
+                            <input type="text" id="searchNick" class="input-retro" placeholder="Pseudonim">
+                        </div>
+                        <div class="form-group">
+                            <label>Miasto:</label>
+                            <input type="text" id="searchCity" class="input-retro" placeholder="Miasto">
+                        </div>
+                    </div>
+                    <button class="btn-retro" onclick="searchDirectory()">Szukaj</button>
+                </div>
+                <div class="search-results" id="searchResults">
+                    <div class="empty-results">Wpisz kryteria i kliknij Szukaj</div>
+                </div>
+                <button class="btn-retro" onclick="closePublicDirectory()">Zamknij</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ustawienia -->
+    <div id="settingsModal" class="modal-overlay" style="display:none;">
+        <div class="modal-window modal-small">
+            <div class="title-bar">
+                <span class="title-text">Ustawienia</span>
+                <button class="title-btn title-btn-close" onclick="toggleSettings()">✕</button>
+            </div>
+            <div class="modal-content">
+                <div class="settings-item">
+                    <label>
+                        <input type="checkbox" id="soundToggle" checked onchange="toggleSounds()">
+                        Dźwięki powiadomień
+                    </label>
+                </div>
+                <div class="settings-item">
+                    <label>
+                        <input type="checkbox" id="emoticonToggle" checked onchange="toggleEmoticons()">
+                        Pokaż emotikony graficzne
+                    </label>
+                </div>
+                <div class="settings-item">
+                    <button class="btn-retro" onclick="clearAllData()">Wyczyść wszystkie dane</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="protocol.js"></script>
+    <script src="mock-server.js"></script>
+    <script src="storage.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
